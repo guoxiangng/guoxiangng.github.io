@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Patina — case study | Ng Guo Xiang</title>
+<meta name="description" content="Patina: a private Telegram journal for a reflection practice. The problem, the user, the loops, how the board and the AI are allowed to change things, what six weeks of use taught, and the architecture." />
+<meta property="og:title" content="Patina — case study" />
+<meta property="og:description" content="Reflection without memory doesn't compound. A private Telegram journal, told from the problem down to the Lambda." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://guoxiangng.github.io/projects/patina.html" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪙</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --ground:#f2efe7; --ground-2:#e9e4d8; --panel:#faf8f2;
+    --ink:#23211c; --muted:#5f5a50; --faint:#8b8578;
+    --bronze:#8a5a2b; --copper:#a8612f; --verd:#2f7f74; --verd-2:#4fa597; --verd-soft:rgba(47,127,116,.12);
+    --line:rgba(35,33,28,.18); --line-soft:rgba(35,33,28,.09);
+    --shadow:0 22px 48px -28px rgba(60,44,20,.45);
+    --display:"Young Serif","Georgia",serif;
+    --body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:"SFMono-Regular","Consolas","Liberation Mono",monospace;
+    --plate-a:#b07a45; --plate-b:#7d5128; --plate-ink:#fbf3e4;
+    --tg-bg:#0e1621; --tg-head:#17212b; --tg-in:#182533; --tg-out:#2b5278;
+    --tg-key:#2a3a4b; --tg-text:#e7edf3; --tg-dim:#8a9bab;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --ground:#0f1a19; --ground-2:#142322; --panel:#182a28;
+      --ink:#ece6d8; --muted:#a9b3ad; --faint:#7a8783;
+      --bronze:#c98f55; --copper:#d68b55; --verd:#5cc2b1; --verd-2:#7fd3c4; --verd-soft:rgba(92,194,177,.12);
+      --line:rgba(236,230,216,.16); --line-soft:rgba(236,230,216,.08);
+      --shadow:0 24px 60px -28px rgba(0,0,0,.75);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#0f1a19; --ground-2:#142322; --panel:#182a28;
+    --ink:#ece6d8; --muted:#a9b3ad; --faint:#7a8783;
+    --bronze:#c98f55; --copper:#d68b55; --verd:#5cc2b1; --verd-2:#7fd3c4; --verd-soft:rgba(92,194,177,.12);
+    --line:rgba(236,230,216,.16); --line-soft:rgba(236,230,216,.08);
+  }
+  :root[data-theme="light"]{
+    --ground:#f2efe7; --ground-2:#e9e4d8; --panel:#faf8f2;
+    --ink:#23211c; --muted:#5f5a50; --faint:#8b8578;
+    --bronze:#8a5a2b; --copper:#a8612f; --verd:#2f7f74; --verd-2:#4fa597; --verd-soft:rgba(47,127,116,.12);
+    --line:rgba(35,33,28,.18); --line-soft:rgba(35,33,28,.09);
+  }
+
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ground)}
+  .page{font-family:var(--body);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased;
+    background:radial-gradient(90% 60% at 100% 0%,var(--verd-soft),transparent 60%),var(--ground);
+    padding:0 20px 70px;overflow-x:hidden}
+  .wrap{max-width:960px;margin:0 auto}
+  .eyebrow{text-transform:uppercase;letter-spacing:.22em;font-size:11px;color:var(--verd);font-weight:700}
+  h2{font-family:var(--display);font-weight:400;letter-spacing:-.005em;text-wrap:balance;margin:0;
+    font-size:clamp(22px,3.3vw,29px)}
+  h3{font-family:var(--display);font-weight:400}
+  a{color:var(--verd)}
+  .mono{font-family:var(--mono);font-size:.92em}
+
+  /* ribbon */
+  .ribbon{max-width:960px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;
+    gap:16px;padding:18px 24px;flex-wrap:wrap;font-family:var(--body)}
+  .ribbon .brand{font-size:13px;color:var(--muted)}
+  .ribbon .brand a{color:inherit;text-decoration:none}
+  .ribbon .links{display:flex;gap:18px;font-size:13px;flex-wrap:wrap}
+  .ribbon .links a{color:var(--muted);text-decoration:none}
+  .ribbon .links a:hover{color:var(--verd)}
+
+  /* hero */
+  .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;padding:26px 0 8px}
+  .wordmark{font-family:var(--display);font-size:clamp(46px,8vw,76px);line-height:1;margin:0 0 6px;
+    background:linear-gradient(100deg,var(--bronze) 0%,var(--copper) 45%,var(--verd) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .strap{font-family:var(--display);color:var(--muted);font-size:18px;margin:0 0 18px}
+  .hero h1{font-family:var(--display);font-weight:400;font-size:clamp(21px,3vw,26px);line-height:1.3;margin:0 0 12px;text-wrap:balance}
+  .intro{color:var(--muted);font-size:16px;margin:0}
+  .hero-cta{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+  .btn{font-weight:700;font-size:13.5px;padding:10px 18px;border-radius:8px;text-decoration:none;border:1px solid var(--line)}
+  .btn.primary{background:var(--verd);color:var(--panel);border-color:var(--verd)}
+  .btn.ghost{color:var(--ink)}
+
+  /* the plate: the board, cast in bronze, slowly turning green */
+  .plate{position:relative;border-radius:14px;padding:26px 26px 22px;color:var(--plate-ink);overflow:hidden;
+    background:linear-gradient(150deg,var(--plate-a),var(--plate-b));box-shadow:var(--shadow),inset 0 0 0 1px rgba(255,255,255,.14),inset 0 0 40px rgba(0,0,0,.25)}
+  .plate::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.0;
+    background:
+      radial-gradient(38% 30% at 6% 8%,rgba(92,194,177,.85),transparent 70%),
+      radial-gradient(30% 26% at 96% 92%,rgba(92,194,177,.75),transparent 70%),
+      radial-gradient(22% 18% at 88% 6%,rgba(127,211,196,.55),transparent 70%),
+      radial-gradient(26% 20% at 4% 96%,rgba(79,165,151,.6),transparent 70%);
+    animation:verdigris 14s ease-in-out .6s forwards;mix-blend-mode:screen}
+  @keyframes verdigris{to{opacity:.9}}
+  @media (prefers-reduced-motion:reduce){.plate::before{animation:none;opacity:.9}}
+  .plate>*{position:relative}
+  .plate .pe{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.78}
+  .plate .pl{font-family:var(--display);font-size:19px;line-height:1.38;margin:10px 0 16px}
+  .plate .pl em{font-style:normal;color:#bff0e6}
+  .plate .pt{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;opacity:.7;margin:0 0 7px}
+  .plate .pw{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .plate .pw span{border:1px solid rgba(251,243,228,.4);border-radius:999px;padding:3px 10px;font-size:12.5px}
+  .plate .pa{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .plate .pa span{background:rgba(0,0,0,.16);border-radius:6px;padding:6px 8px;font-size:12px}
+  .plate .pf{font-size:12px;opacity:.82;margin-top:12px;font-style:italic}
+  .plate-cap{text-align:center;font-size:12px;color:var(--muted);margin-top:9px}
+
+  /* numbers */
+  .numbers{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:44px}
+  .num{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .num b{display:block;font-family:var(--display);font-weight:400;font-size:30px;line-height:1.1;color:var(--bronze)}
+  .num span{font-size:13px;color:var(--muted)}
+
+  /* sections */
+  section{margin-top:70px}
+  .sec-head{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+  .lede{color:var(--muted);max-width:68ch;margin:0 0 22px;font-size:16px}
+  .prose{max-width:70ch}
+  .prose p{color:var(--muted);font-size:16px;margin:0 0 14px}
+  .prose strong{color:var(--ink)}
+  .pull{font-family:var(--display);font-size:clamp(20px,2.8vw,25px);line-height:1.35;color:var(--ink);
+    border-left:3px solid var(--verd);padding:4px 0 4px 18px;margin:24px 0;max-width:40ch}
+  .part{display:flex;align-items:center;gap:12px;margin:86px 0 -40px;color:var(--faint);
+    font-size:11px;letter-spacing:.24em;text-transform:uppercase;font-weight:700}
+  .part::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  /* tables */
+  .tbl{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .tbl th{text-align:left;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+    font-weight:700;padding:11px 14px;background:var(--ground-2)}
+  .tbl td{padding:11px 14px;border-top:1px solid var(--line-soft);color:var(--muted);vertical-align:top}
+  .tbl td:first-child{color:var(--ink);font-weight:600}
+  .tbl .tag{display:inline-block;font-size:11px;border-radius:999px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
+  .tag.built{color:var(--verd);border-color:var(--verd)}
+  .tag.next{color:var(--bronze);border-color:var(--bronze);border-style:dashed}
+  .tag.later{color:var(--muted);border-style:dashed}
+  .scroll{overflow-x:auto}
+
+  /* cards */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;position:relative}
+  .card .k{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--verd);font-weight:700}
+  .card h3{font-size:18.5px;margin:6px 0 6px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+  .card ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:14.5px}
+  .card ul li{margin:3px 0}
+  .card.not{background:transparent;border-style:dashed}
+  .card .arrow{margin-top:10px;font-size:13.5px;color:var(--ink)}
+  .card .arrow b{color:var(--verd)}
+
+  /* figures */
+  .fig{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;overflow-x:auto}
+  .fig svg{display:block;width:100%;height:auto}
+  .fig.wide svg{min-width:700px}
+  .fig text{font-family:var(--body);fill:var(--ink);font-size:13px}
+  .fig .s{fill:var(--muted);font-size:11.5px}
+  .fig .xs{fill:var(--muted);font-size:10.5px}
+  .fig .hd{font-family:var(--display);font-size:16px}
+  .fig .k{font-size:10.5px;letter-spacing:.14em;fill:var(--verd);font-weight:700}
+  .fig .kb{font-size:10.5px;letter-spacing:.14em;fill:var(--bronze);font-weight:700}
+  .fig .bx{fill:var(--ground-2);stroke:var(--line);stroke-width:1.2}
+  .fig .built{fill:var(--ground-2);stroke:var(--verd);stroke-width:1.6}
+  .fig .next{fill:var(--panel);stroke:var(--bronze);stroke-width:1.4;stroke-dasharray:5 4}
+  .fig .later{fill:var(--panel);stroke:var(--faint);stroke-width:1.2;stroke-dasharray:3 4}
+  .fig .q{fill:var(--verd-soft);stroke:var(--verd);stroke-width:1.6}
+  .fig .core{fill:var(--ground-2);stroke:var(--verd);stroke-width:1.6}
+  .fig .ar{stroke:var(--muted);stroke-width:1.3;fill:none}
+  .fig .arv{stroke:var(--verd);stroke-width:1.6;fill:none}
+  .fig .arb{stroke:var(--bronze);stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+  .fig .ah{fill:var(--muted)} .fig .ahv{fill:var(--verd)} .fig .ahb{fill:var(--bronze)}
+  .fig .never{fill:none;stroke:var(--faint);stroke-width:1.2;stroke-dasharray:3 4}
+  .fig .grid{stroke:var(--line-soft);stroke-width:1}
+  .fig .bar{fill:var(--verd)}
+  .fig .hit{fill:transparent;cursor:default}
+  .fig .hit:hover + .bar,.fig .bar.on{fill:var(--verd-2)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--muted)}
+  .legend i{display:inline-block;width:22px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+  .legend .lb{border:1.6px solid var(--verd);background:var(--ground-2)}
+  .legend .ln{border:1.4px dashed var(--bronze)}
+  .legend .ll{border:1.2px dashed var(--faint)}
+  .figcap{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--ground);font-size:12.5px;
+    padding:7px 10px;border-radius:7px;opacity:0;transition:opacity .12s;z-index:10;max-width:240px;line-height:1.4}
+  details.tv{margin-top:10px;font-size:13px;color:var(--muted)}
+  details.tv summary{cursor:pointer;color:var(--verd)}
+  details.tv table{margin-top:8px;border-collapse:collapse}
+  details.tv td,details.tv th{padding:4px 12px 4px 0;text-align:left;font-weight:400}
+
+  /* loops legend in text */
+  .loopnote{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
+  .loopnote div{font-size:13px;color:var(--muted)}
+  .loopnote b{display:block;color:var(--ink);font-weight:600}
+
+  /* phones */
+  .phones{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+  .phone{background:var(--tg-bg);border-radius:24px;border:6px solid var(--ground-2);box-shadow:var(--shadow);overflow:hidden}
+  .tg-head{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--tg-head)}
+  .tg-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#b07a45,#4fa597);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--display);font-size:15px}
+  .tg-name{font-size:13.5px;font-weight:600;color:var(--tg-text)}
+  .tg-sub{font-size:10.5px;color:var(--tg-dim)}
+  .tg-body{padding:14px 11px;display:flex;flex-direction:column;gap:7px;min-height:420px;justify-content:flex-end}
+  .msg{border-radius:13px;padding:8px 11px;font-size:12.8px;line-height:1.5;color:var(--tg-text);max-width:88%}
+  .msg.bot{background:var(--tg-in);border-bottom-left-radius:4px;align-self:flex-start}
+  .msg.me{background:var(--tg-out);border-bottom-right-radius:4px;align-self:flex-end}
+  .msg .dim{color:var(--tg-dim)}
+  .msg b{color:#fff;font-weight:600}
+  .keys{display:grid;gap:4px;align-self:flex-start;width:88%}
+  .keys.k2{grid-template-columns:1fr 1fr} .keys.k3{grid-template-columns:1fr 1fr 1fr}
+  .key{background:var(--tg-key);color:var(--tg-text);border-radius:7px;font-size:11.8px;text-align:center;padding:6px 4px}
+  .key.on{background:#3d6b63}
+  .phone-cap{text-align:center;font-size:12.5px;color:var(--muted);margin-top:10px}
+
+  /* decisions */
+  .decision{display:grid;grid-template-columns:210px 1fr;gap:22px;padding:16px 0;border-top:1px dashed var(--line)}
+  .decision:last-child{border-bottom:1px dashed var(--line)}
+  .decision .d{font-family:var(--display);font-size:16.5px;color:var(--ink);line-height:1.35}
+  .decision p{margin:0;color:var(--muted);font-size:14.8px}
+  .decision strong{color:var(--ink)}
+
+  /* context stack */
+  .stack{display:flex;flex-direction:column;gap:6px}
+  .layer{display:grid;grid-template-columns:150px 1fr 120px;gap:14px;align-items:center;background:var(--panel);
+    border:1px solid var(--line);border-left:4px solid var(--verd);border-radius:8px;padding:10px 14px;font-size:14px}
+  .layer b{font-weight:600}
+  .layer span{color:var(--muted)}
+  .layer em{font-style:normal;font-size:12px;color:var(--verd);text-align:right}
+  .layer.hl{border-left-color:var(--bronze);background:linear-gradient(90deg,rgba(168,97,47,.10),var(--panel) 60%)}
+  .layer.hl em{color:var(--bronze)}
+  .layer.cold{border-left-style:dashed;border-left-color:var(--faint)}
+  .layer.cold em{color:var(--muted)}
+
+  /* status */
+  .status{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .status h3{font-family:var(--body);font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;margin:0 0 8px}
+  .status .done h3{color:var(--verd)} .status .todo h3{color:var(--bronze)}
+  .si{display:flex;gap:10px;padding:8px 0;border-top:1px dashed var(--line-soft);font-size:14px;color:var(--muted)}
+  .si:first-of-type{border-top:none}
+  .si .mk{flex:none;width:16px} .done .mk{color:var(--verd)} .todo .mk{color:var(--bronze)}
+  .si strong{color:var(--ink);font-weight:600}
+
+  .crew{display:flex;flex-wrap:wrap;gap:9px}
+  .crew span{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:13px;color:var(--muted)}
+
+  .final{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--verd);border-radius:12px;padding:26px 28px}
+  .final p{margin:0;color:var(--ink);font-size:16px;max-width:62ch}
+  .final p+p{margin-top:12px;color:var(--muted);font-size:14.5px}
+
+  footer{max-width:960px;margin:66px auto 0;padding-top:20px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+  @media (max-width:860px){
+    .hero{grid-template-columns:1fr}
+    .numbers{grid-template-columns:1fr 1fr}
+    .grid3{grid-template-columns:1fr}
+    .decision{grid-template-columns:1fr;gap:4px}
+    .loopnote{grid-template-columns:1fr 1fr}
+    .layer{grid-template-columns:1fr;gap:2px} .layer em{text-align:left}
+  }
+  @media (max-width:640px){
+    .grid2,.status,.phones{grid-template-columns:1fr}
+    .phones{max-width:360px;margin:0 auto}
+    .fig.wide::before{content:"Scroll sideways →";display:block;font-size:11.5px;color:var(--muted);margin-bottom:6px}
+  }
+</style>
+</head>
+<body>
+
+<div class="ribbon">
+  <div class="brand"><a href="https://guoxiangng.github.io/">← Ng Guo Xiang</a> &nbsp;·&nbsp; Patina case study</div>
+  <div class="links">
+    <a href="#problem">problem</a><a href="#loops">loops</a><a href="#board">board</a><a href="#ai">AI</a>
+    <a href="#learned">learned</a><a href="#build">build</a><a href="#status">status</a>
+  </div>
+</div>
+
+<div class="page">
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div>
+      <div class="wordmark">Patina</div>
+      <p class="strap">What time builds.</p>
+      <h1>A private Telegram journal for a reflection practice: a board read each morning, a few lines most nights, and a review each week.</h1>
+      <p class="intro">Bronze turns green slowly, and only if it is left out in the weather. Patina is
+      built on the same idea: small, repeated contact, and a record that shows you what the weeks
+      added up to. One person, one bot, one AWS account. This page tells it top down, from the
+      problem to the Lambda.</p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#problem">Start with the problem</a>
+        <a class="btn ghost" href="#see">See it in Telegram</a>
+      </div>
+    </div>
+    <div>
+      <div class="plate" role="img" aria-label="A sample board drawn as a bronze plate: a line, five words and six areas">
+        <div class="pe">Read each morning</div>
+        <div class="pl">I am becoming someone who is calm under pressure, honest with myself, <em>kind to the people around me, and careful with my time.</em></div>
+        <div class="pt">The five words</div>
+        <div class="pw"><span>Calm</span><span>Honest</span><span>Kind</span><span>Curious</span><span>Disciplined</span></div>
+        <div class="pt">The life I'm building</div>
+        <div class="pa"><span>Work</span><span>Health</span><span>Money and home</span><span>People</span><span>Inner life</span><span>Play</span></div>
+        <div class="pf">One area can lead for a season; none goes to zero.</div>
+      </div>
+      <div class="plate-cap">The sample board. The real one is pinned in the chat as an image.</div>
+    </div>
+  </div>
+
+  <div class="numbers">
+    <div class="num"><b>6 / 6</b><span>weekly reviews done, in the first six weeks of use</span></div>
+    <div class="num"><b>2 min</b><span>a night, mostly taps; every step can be skipped</span></div>
+    <div class="num"><b>0</b><span>streaks, scores or goals. Missing a day is a gap, not a failure</span></div>
+    <div class="num"><b>81</b><span>automated tests, with every outside call faked</span></div>
+  </div>
+
+  <div class="part">Part one · Why</div>
+
+  <!-- PROBLEM -->
+  <section id="problem">
+    <div class="sec-head"><span class="eyebrow">The problem</span><h2>Reflection without memory doesn't compound</h2></div>
+    <div class="prose">
+      <p>People who keep a values practice (a sitting practice, a few words to live by, a sense of
+      who they are trying to become) tend to reflect in fragments: a thought in the shower, a line
+      in a notes app, a good conversation. The reflection is real, but it evaporates. Nothing
+      carries it forward.</p>
+      <p>So the same insight arrives three weeks later as if for the first time, and the gap
+      between <strong>who you mean to be</strong> and <strong>how the weeks actually go</strong>
+      stays invisible. Each tool nearby covers part of this and misses the rest.</p>
+    </div>
+    <div class="scroll" style="margin-top:20px">
+      <table class="tbl">
+        <tr><th>Nearby tool</th><th>What it does well</th><th>What it misses</th></tr>
+        <tr><td>A journal app</td><td>A blank page</td><td>Never reads anything back. The blank page is the friction</td></tr>
+        <tr><td>A habit tracker</td><td>Counting</td><td>Streaks and scores: the opposite of a gentle practice, and nothing about meaning</td></tr>
+        <tr><td>Therapy or coaching</td><td>Someone who remembers and asks well</td><td>Weekly at best, costly, and not there at 10 pm on a Tuesday</td></tr>
+        <tr><td>A general AI chat</td><td>Good questions</td><td>Starts from zero every time; knows nothing of your values or your last six weeks</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- USER -->
+  <section id="user">
+    <div class="sec-head"><span class="eyebrow">The user</span><h2>Built for one person, on purpose</h2></div>
+    <p class="lede">The primary user is me. That's a design choice, not a limitation to apologise
+    for: it means every decision can be checked against real use, every week.</p>
+    <div class="grid3">
+      <div class="card">
+        <div class="k">Primary · n = 1</div>
+        <h3>The owner</h3>
+        <ul>
+          <li>Has a written statement of how they want to live, and reads it most mornings</li>
+          <li>Gives two minutes a night and twenty once a week; not more</li>
+          <li>Already lives in Telegram; a new app wouldn't get opened</li>
+          <li>Has busy seasons when the practice thins; wants it to bend, not break</li>
+          <li>Wants to be <strong>seen accurately</strong> more than told what to do</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="k">Secondary · later</div>
+        <h3>Someone who self-hosts a copy</h3>
+        <p>The same shape of person with a different board. This is why the product voice is
+        neutral and no tradition is assumed: the board can be written in anyone's words.</p>
+      </div>
+      <div class="card not">
+        <div class="k" style="color:var(--muted)">Not the user</div>
+        <h3>Out of scope</h3>
+        <ul>
+          <li>Anyone after goals, targets or productivity scores</li>
+          <li>A shared or social journal</li>
+          <li>A replacement for professional mental-health care</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- JOBS -->
+  <section id="jobs">
+    <div class="sec-head"><span class="eyebrow">Jobs to be done</span><h2>Eight user stories, from a morning to a season</h2></div>
+    <div class="scroll">
+      <table class="tbl">
+        <tr><th>When…</th><th>I want to…</th><th>So that…</th><th>Served by</th></tr>
+        <tr><td>I start the day</td><td>see who I'm trying to become</td><td>the day starts pointed somewhere</td><td>Pinned board image <span class="tag built">built</span></td></tr>
+        <tr><td>the day ends</td><td>notice what happened in two minutes, mostly by tapping</td><td>it gets written down at all</td><td>Nightly reflection <span class="tag built">built</span></td></tr>
+        <tr><td>something occurs to me</td><td>throw it somewhere</td><td>it isn't lost</td><td>Notes, lists <span class="tag built">built</span></td></tr>
+        <tr><td>a week has passed</td><td>see my own words and simple patterns</td><td>I choose one focus from evidence, not mood</td><td>Weekly review <span class="tag built">built</span></td></tr>
+        <tr><td>a month has passed</td><td>hear what kept coming back</td><td>slow patterns become visible</td><td>Monthly letter <span class="tag next">next</span></td></tr>
+        <tr><td>a season has passed</td><td>ask whether the board is still true</td><td>the direction itself can grow</td><td>Quarterly review <span class="tag later">later</span></td></tr>
+        <tr><td>I'm stuck or unsettled</td><td>talk it through with something that knows my history</td><td>I think more clearly</td><td><span class="mono">/talk</span> <span class="tag next">next</span></td></tr>
+        <tr><td>the same gap keeps showing up</td><td>try one small, concrete thing</td><td>the gap actually moves</td><td>Experiments <span class="tag later">later</span></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <div class="part">Part two · How it works</div>
+
+  <!-- LOOPS -->
+  <section id="loops">
+    <div class="sec-head"><span class="eyebrow">The shape of the product</span><h2>Five nested loops, each summarising the one below</h2></div>
+    <p class="lede">Nobody should have to scroll back through a chat. Nights feed the week, weeks
+    feed the month, months feed the season, and the season can send a new board back to the
+    morning.</p>
+    <div class="fig wide">
+      <svg viewBox="0 0 760 270" role="img" aria-label="Five loops left to right: morning, night, week, month, season. Morning, night and week are built; month is next; season is later. An arrow returns from season to morning labelled a new board version.">
+        <defs>
+          <marker id="m-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="m-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahv"/></marker>
+        </defs>
+        <!-- stations -->
+        <rect x="10" y="40" width="128" height="112" rx="12" class="built"/>
+        <text x="74" y="66" text-anchor="middle" class="k">MORNING</text>
+        <text x="74" y="92" text-anchor="middle" class="hd">Read</text>
+        <text x="74" y="114" text-anchor="middle" class="s">the pinned board</text>
+        <text x="74" y="134" text-anchor="middle" class="xs">seconds</text>
+
+        <rect x="164" y="40" width="128" height="112" rx="12" class="built"/>
+        <text x="228" y="66" text-anchor="middle" class="k">NIGHT</text>
+        <text x="228" y="92" text-anchor="middle" class="hd">Reflect</text>
+        <text x="228" y="114" text-anchor="middle" class="s">taps, a few lines,</text>
+        <text x="228" y="130" text-anchor="middle" class="s">tomorrow's list</text>
+        <text x="228" y="146" text-anchor="middle" class="xs">2 minutes</text>
+
+        <rect x="318" y="40" width="128" height="112" rx="12" class="built"/>
+        <text x="382" y="66" text-anchor="middle" class="k">WEEK</text>
+        <text x="382" y="92" text-anchor="middle" class="hd">Review</text>
+        <text x="382" y="114" text-anchor="middle" class="s">mirror, your lines,</text>
+        <text x="382" y="130" text-anchor="middle" class="s">four questions</text>
+        <text x="382" y="146" text-anchor="middle" class="xs">20 minutes</text>
+
+        <rect x="472" y="40" width="128" height="112" rx="12" class="next"/>
+        <text x="536" y="66" text-anchor="middle" class="kb">MONTH</text>
+        <text x="536" y="92" text-anchor="middle" class="hd">Letter</text>
+        <text x="536" y="114" text-anchor="middle" class="s">what kept coming</text>
+        <text x="536" y="130" text-anchor="middle" class="s">back; patterns file</text>
+        <text x="536" y="146" text-anchor="middle" class="xs">5 minutes to read</text>
+
+        <rect x="626" y="40" width="124" height="112" rx="12" class="later"/>
+        <text x="688" y="66" text-anchor="middle" class="xs" style="letter-spacing:.14em;font-weight:700">SEASON</text>
+        <text x="688" y="92" text-anchor="middle" class="hd">Revisit</text>
+        <text x="688" y="114" text-anchor="middle" class="s">is the line</text>
+        <text x="688" y="130" text-anchor="middle" class="s">still true?</text>
+        <text x="688" y="146" text-anchor="middle" class="xs">30 minutes</text>
+
+        <!-- feeds -->
+        <line x1="138" y1="96" x2="162" y2="96" class="ar" marker-end="url(#m-a)"/>
+        <line x1="292" y1="96" x2="316" y2="96" class="ar" marker-end="url(#m-a)"/>
+        <line x1="446" y1="96" x2="470" y2="96" class="ar" marker-end="url(#m-a)"/>
+        <line x1="600" y1="96" x2="624" y2="96" class="ar" marker-end="url(#m-a)"/>
+        <text x="380" y="26" text-anchor="middle" class="s">each level summarises the one below →</text>
+
+        <!-- return -->
+        <path d="M688 152 C688 230, 380 236, 74 230 L74 156" class="arv" marker-end="url(#m-v)"/>
+        <rect x="290" y="218" width="190" height="26" rx="13" fill="var(--panel)" stroke="var(--verd)"/>
+        <text x="385" y="236" text-anchor="middle" style="fill:var(--verd);font-weight:600">a new board version</text>
+        <text x="385" y="262" text-anchor="middle" class="xs">authored by you; every version is kept</text>
+      </svg>
+      <div class="legend"><span><i class="lb"></i>built</span><span><i class="ln"></i>next</span><span><i class="ll"></i>later</span></div>
+    </div>
+    <div class="loopnote">
+      <div><b>No AI</b>The board is yours, word for word.</div>
+      <div><b>No AI, ever</b>The nightly loop stays human and fast.</div>
+      <div><b>AI after you</b>A read of the week, only after your answers are saved.</div>
+      <div><b>AI writes</b>A letter, and keeps the patterns file.</div>
+      <div><b>AI drafts</b>An agenda and a board diff. You decide.</div>
+    </div>
+  </section>
+
+  <!-- SEE IT -->
+  <section id="see">
+    <div class="sec-head"><span class="eyebrow">See it</span><h2>A night, and a week</h2></div>
+    <p class="lede">Recreated with the sample board above. Taps first; free text only for what only
+    you can say.</p>
+    <div class="phones">
+      <div>
+        <div class="phone">
+          <div class="tg-head"><div class="tg-avatar">P</div><div><div class="tg-name">Patina</div><div class="tg-sub">bot</div></div></div>
+          <div class="tg-body">
+            <div class="msg bot">Gratitude. One or two things, and let one land.</div>
+            <div class="msg me">Lunch with an old friend who asked how I really was.</div>
+            <div class="msg bot">One honest feeling from today.</div>
+            <div class="msg me">Restless all afternoon, then calm after the walk.</div>
+            <div class="msg bot">Did you let yourself feel it, or brush past it?</div>
+            <div class="keys k2"><div class="key on">Felt it ✓</div><div class="key">Brushed past</div></div>
+            <div class="msg bot">Which of your words showed up today, even in a small way?</div>
+            <div class="keys k3"><div class="key on">Calm ✓</div><div class="key">Honest</div><div class="key on">Kind ✓</div><div class="key">Curious</div><div class="key">Disciplined</div><div class="key">Done</div></div>
+            <div class="msg bot">Tomorrow's list: the key things, one per line.</div>
+          </div>
+        </div>
+        <div class="phone-cap">The nightly reflection, about two minutes</div>
+      </div>
+      <div>
+        <div class="phone">
+          <div class="tg-head"><div class="tg-avatar">P</div><div><div class="tg-name">Patina</div><div class="tg-sub">bot</div></div></div>
+          <div class="tg-body">
+            <div class="msg bot"><b>Since Mon 23 Nov</b><br>
+              Reflected 5 of 7 days<br>
+              Last focus: “a walk after lunch, three days”<br>
+              Words: Kind 4 (+2) · Calm 3 · Honest 3 · Curious 1 · Disciplined 0 (−2)<br>
+              Areas at zero: Money and home<br>
+              Felt it 4 · brushed past 1</div>
+            <div class="msg bot">Your lines <span class="dim">· every entry from the week, as one message</span></div>
+            <div class="msg bot">3. What did you avoid looking at?</div>
+            <div class="msg me">The budget, again.</div>
+            <div class="msg bot">Review saved.</div>
+            <div class="keys" style="grid-template-columns:1fr"><div class="key on">Read my week with AI</div></div>
+            <div class="msg bot"><span class="dim">• </span>You named Disciplined as where you slipped, and tapped it on no day this week. On Thu you wrote “stayed up finishing the episode again”…</div>
+          </div>
+        </div>
+        <div class="phone-cap">The weekly review; the AI reads only after you answer</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DECISIONS -->
+  <section id="decisions">
+    <div class="sec-head"><span class="eyebrow">Product principles</span><h2>Decisions that shaped every feature</h2></div>
+    <div>
+      <div class="decision"><div class="d">How you're living, not what you're achieving</div>
+        <p>No goals, targets or scores. The only forward-looking pieces are <strong>one focus</strong>
+        for the coming week and tomorrow's short list, which records what mattered rather than setting targets.</p></div>
+      <div class="decision"><div class="d">Not a scorecard</div>
+        <p>Rhythm is shown as “5 of 7 days”, never as a streak to protect. Entry length, mood
+        scores and streaks are <strong>deliberately not tracked</strong>.</p></div>
+      <div class="decision"><div class="d">Taps first, words when they matter</div>
+        <p>Anything that feeds a pattern is a button, so the weekly mirror is plain counting. Free
+        text is kept for gratitude, one honest feeling and the review questions.</p></div>
+      <div class="decision"><div class="d">Useful without a model</div>
+        <p>Every review is complete from counting and replaying your own words. <strong>The AI is
+        an optional layer on top</strong>, and switching it off loses nothing.</p></div>
+      <div class="decision"><div class="d">Telegram, not an app</div>
+        <p>The habit has to live where the owner already is. The board is pinned at the top of the
+        chat, one swipe away each morning.</p></div>
+      <div class="decision"><div class="d">Your data stays yours</div>
+        <p>One deployment serves one person, in their own AWS account. <strong>No shared service
+        and no central copy</strong> of anyone's journal; the model runs on Bedrock in the same account.</p></div>
+    </div>
+  </section>
+
+  <div class="part">Part three · Where it goes from here</div>
+
+  <!-- BOARD LIFECYCLE -->
+  <section id="board">
+    <div class="sec-head"><span class="eyebrow">The board's lifecycle</span><h2>The direction can change. Who changes it?</h2></div>
+    <div class="prose">
+      <p>The board is the direction: a line, five words, six areas. A line written in October can
+      stop being true by March, so the board has to be able to grow. The tempting design is to let
+      the AI adjust it gradually towards how you actually live.</p>
+      <p><strong>Patina doesn't do that.</strong> An AI that nudged the board towards observed
+      behaviour would quietly delete the word you keep slipping on, and the board would end up
+      describing who you already are. That defeats its purpose.</p>
+    </div>
+    <p class="pull">The board is always authored by you. The AI may notice, ask and draft. It never edits.</p>
+    <div class="scroll" style="margin-bottom:26px">
+      <table class="tbl">
+        <tr><th>Path</th><th>Who starts it</th><th>When</th></tr>
+        <tr><td>Edit any time</td><td>You</td><td>Send a new board file (later: a short chat to change one part)</td></tr>
+        <tr><td>Seasonal revisit</td><td>Patina, on a schedule</td><td>About every 13 weeks: “Is the line still true?”</td></tr>
+        <tr><td>Flagged revisit</td><td>The AI, on evidence</td><td>Never mid-week: it goes on the next season's agenda and is mentioned in the monthly letter</td></tr>
+        <tr><td>Life event</td><td>You</td><td>“I changed jobs” → the revisit is offered early</td></tr>
+      </table>
+    </div>
+
+    <div class="sec-head" style="margin-top:34px"><span class="eyebrow">When should the AI raise something?</span><h2>The mismatch triage</h2></div>
+    <p class="lede">A pattern that holds for four weeks or more can mean two opposite things: a gap
+    you still want to close, or a part of the board that has stopped being true. Only you can tell
+    which, so the AI asks exactly one question. That one question joins the two hardest design
+    problems, recommendations and board changes, into one flow.</p>
+    <div class="fig wide">
+      <svg viewBox="0 0 760 380" role="img" aria-label="Flowchart. A persistent mismatch of four weeks or more leads to one question for you: a gap to close, or no longer true. A gap leads to an experiment checked by the focus loop. No longer true leads to an AI-drafted board diff that you edit and approve.">
+        <defs>
+          <marker id="t-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+        </defs>
+        <rect x="200" y="10" width="360" height="92" rx="10" class="bx"/>
+        <text x="380" y="34" text-anchor="middle" class="k">PERSISTENT MISMATCH · 4+ WEEKS</text>
+        <text x="380" y="56" text-anchor="middle" class="s">a word slipping in 4+ reviews running · an area at zero for a month</text>
+        <text x="380" y="74" text-anchor="middle" class="s">a note the entries contradict (“every day” vs twice a month)</text>
+        <text x="380" y="92" text-anchor="middle" class="s">a theme that keeps appearing but isn't on the board</text>
+        <line x1="380" y1="102" x2="380" y2="128" class="ar" marker-end="url(#t-a)"/>
+
+        <rect x="170" y="130" width="420" height="64" rx="32" class="q"/>
+        <text x="380" y="157" text-anchor="middle" class="hd">“A gap you want to close, or no longer true?”</text>
+        <text x="380" y="179" text-anchor="middle" class="s">the AI asks; you answer</text>
+
+        <path d="M260 194 L260 214 L150 214 L150 236" class="ar" marker-end="url(#t-a)"/>
+        <path d="M500 194 L500 214 L610 214 L610 236" class="ar" marker-end="url(#t-a)"/>
+        <text x="205" y="208" text-anchor="middle" class="xs">a gap</text>
+        <text x="555" y="208" text-anchor="middle" class="xs">no longer true</text>
+
+        <rect x="20" y="238" width="260" height="118" rx="10" class="next"/>
+        <text x="150" y="262" text-anchor="middle" class="kb">EXPERIMENT</text>
+        <text x="150" y="286" text-anchor="middle">2 to 3 small options, built from</text>
+        <text x="150" y="304" text-anchor="middle">the days the word <tspan font-style="italic">did</tspan> show up</text>
+        <text x="150" y="326" text-anchor="middle" class="s">you pick one → it becomes the week's focus</text>
+        <text x="150" y="344" text-anchor="middle" class="s">checked by the next review</text>
+
+        <rect x="480" y="238" width="260" height="118" rx="10" class="later"/>
+        <text x="610" y="262" text-anchor="middle" class="xs" style="letter-spacing:.14em;font-weight:700">BOARD REVISION</text>
+        <text x="610" y="286" text-anchor="middle">The AI drafts a diff of the board,</text>
+        <text x="610" y="304" text-anchor="middle">with the evidence beside it</text>
+        <text x="610" y="326" text-anchor="middle" class="s">you edit and approve → a new version,</text>
+        <text x="610" y="344" text-anchor="middle" class="s">saved with why it changed</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- AI -->
+  <section id="ai">
+    <div class="sec-head"><span class="eyebrow">How far the AI goes</span><h2>A ladder, and a hard stop</h2></div>
+    <p class="lede">Each rung is more useful and more risky than the one below. Patina climbs only
+    when the rung below has earned it in real use, and stops before the last one.</p>
+    <div class="fig wide">
+      <svg viewBox="0 0 760 250" role="img" aria-label="A staircase of five levels. 0 Count and 1 Observe are built. 2 Ask and 3 Propose are next. 4 Act is never, for the board or the journal.">
+        <rect x="10"  y="190" width="140" height="46" rx="8" class="built"/>
+        <rect x="160" y="148" width="140" height="88" rx="8" class="built"/>
+        <rect x="310" y="106" width="140" height="130" rx="8" class="next"/>
+        <rect x="460" y="64"  width="140" height="172" rx="8" class="next"/>
+        <rect x="610" y="22"  width="140" height="214" rx="8" class="never"/>
+        <text x="80" y="210" text-anchor="middle" class="hd">0 · Count</text>
+        <text x="80" y="228" text-anchor="middle" class="xs">no AI: the mirror</text>
+        <text x="230" y="170" text-anchor="middle" class="hd">1 · Observe</text>
+        <text x="230" y="190" text-anchor="middle" class="xs">notices and quotes you</text>
+        <text x="230" y="206" text-anchor="middle" class="xs">read of the week, /ask</text>
+        <text x="230" y="226" text-anchor="middle" class="k">BUILT</text>
+        <text x="380" y="128" text-anchor="middle" class="hd">2 · Ask</text>
+        <text x="380" y="148" text-anchor="middle" class="xs">questions, in a conversation</text>
+        <text x="380" y="164" text-anchor="middle" class="xs">/talk, the triage</text>
+        <text x="380" y="226" text-anchor="middle" class="kb">NEXT</text>
+        <text x="530" y="86" text-anchor="middle" class="hd">3 · Propose</text>
+        <text x="530" y="106" text-anchor="middle" class="xs">2 to 3 options from your</text>
+        <text x="530" y="122" text-anchor="middle" class="xs">own entries; you choose</text>
+        <text x="530" y="138" text-anchor="middle" class="xs">experiments, board drafts</text>
+        <text x="530" y="226" text-anchor="middle" class="kb">NEXT</text>
+        <text x="680" y="44" text-anchor="middle" class="hd" style="fill:var(--muted)">4 · Act</text>
+        <text x="680" y="64" text-anchor="middle" class="xs">changes things itself</text>
+        <text x="680" y="130" text-anchor="middle" class="hd" style="fill:var(--muted)">never</text>
+        <text x="680" y="150" text-anchor="middle" class="xs">for the board</text>
+        <text x="680" y="166" text-anchor="middle" class="xs">or the journal</text>
+      </svg>
+    </div>
+
+    <div class="grid2" style="margin-top:22px">
+      <div class="card">
+        <div class="k">Rules every AI feature follows</div>
+        <ul>
+          <li><strong>It quotes you</strong>: every observation rests on your words or taps, with the day</li>
+          <li><strong>It never invents</strong>: thin periods are named as thin</li>
+          <li><strong>Only when you trigger it</strong>: nothing per message, nothing in the nightly loop</li>
+          <li><strong>You answer first</strong>: the AI reads a review only after it is saved</li>
+          <li><strong>Your account only</strong>: Claude on Amazon Bedrock, in the owner's AWS account</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="k">Judging a recommendation, honestly (n = 1)</div>
+        <ul>
+          <li><strong>Chosen?</strong> picked, rewritten or ignored</li>
+          <li><strong>Done?</strong> the existing focus tap: done, partly, not yet</li>
+          <li><strong>Moved?</strong> the word's taps or the area's count over 2 to 3 weeks</li>
+          <li><strong>Worth it?</strong> 👍 / 👎 and a line, at the next review</li>
+          <li><strong>Before shipping:</strong> replay past weeks; score against a rubric: grounded, within the board, small, specific, not a repeat of one that failed</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sec-head" style="margin-top:44px"><span class="eyebrow">A conversation that knows you</span><h2>Context, in layers</h2></div>
+    <p class="lede">A thinking partner in the chat (<span class="mono">/talk</span>) is only as good as what
+    it knows, and the whole journal won't fit forever. So context is built in layers, with
+    summaries made once and reused. The key layer is a short <strong>patterns file</strong> you can
+    read and correct, so the AI can never quietly build a wrong picture of you.</p>
+    <div class="stack">
+      <div class="layer"><b>Board</b><span>the line, words, areas and their notes</span><em>always sent</em></div>
+      <div class="layer"><b>Recent days</b><span>the last ~14 days, word for word</span><em>always sent</em></div>
+      <div class="layer"><b>Reviews</b><span>every review, condensed</span><em>always sent</em></div>
+      <div class="layer"><b>Monthly letters</b><span>each month in a page: long-term memory</span><em>always sent</em></div>
+      <div class="layer hl"><b>Patterns file</b><span>open patterns, their evidence, and your answer to the triage</span><em>always · you can edit</em></div>
+      <div class="layer cold"><b>Older days</b><span>everything else</span><em>retrieved when relevant</em></div>
+    </div>
+    <p class="figcap">The stable layers (board, letters, patterns) are cached between calls, which keeps a long conversation cheap.</p>
+  </section>
+
+  <!-- LEARNED -->
+  <section id="learned">
+    <div class="sec-head"><span class="eyebrow">Six weeks of real use</span><h2>What the data said, and what changed</h2></div>
+    <p class="lede">From 27 October to 7 December, in aggregate. The entries themselves stay private.</p>
+
+    <div class="fig" id="rhythm">
+      <div style="font-size:14px;font-weight:600;margin-bottom:2px">Share of days with a nightly reflection, per review period</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">The weekly review happened every time; the nightly reflection thinned through a busy stretch.</div>
+      <svg viewBox="0 0 700 262" role="img" aria-label="Bar chart. Share of days reflected per review period: 100, 100, 100, 57, 57 and 25 percent.">
+        <line x1="60" y1="40"  x2="690" y2="40"  class="grid"/>
+        <line x1="60" y1="125" x2="690" y2="125" class="grid"/>
+        <line x1="60" y1="210" x2="690" y2="210" class="grid" style="stroke:var(--line)"/>
+        <text x="50" y="44"  text-anchor="end" class="xs">100%</text>
+        <text x="50" y="129" text-anchor="end" class="xs">50%</text>
+        <text x="50" y="214" text-anchor="end" class="xs">0%</text>
+        <g id="bars"></g>
+        <path d="M390 74 V66 H690 V74" class="ar"/>
+        <text x="540" y="58" text-anchor="middle" class="xs">a busy stretch: a job change</text>
+      </svg>
+      <details class="tv"><summary>Show as a table</summary>
+        <table><tr><th>Period</th><th>Days reflected</th><th>Share</th></tr>
+          <tr><td>27 Oct – 1 Nov</td><td>6 of 6</td><td>100%</td></tr>
+          <tr><td>2 – 8 Nov</td><td>7 of 7</td><td>100%</td></tr>
+          <tr><td>9 – 15 Nov</td><td>7 of 7</td><td>100%</td></tr>
+          <tr><td>16 – 22 Nov</td><td>4 of 7</td><td>57%</td></tr>
+          <tr><td>23 – 29 Nov</td><td>4 of 7</td><td>57%</td></tr>
+          <tr><td>30 Nov – 7 Dec</td><td>2 of 8</td><td>25%</td></tr>
+        </table>
+      </details>
+    </div>
+
+    <div class="grid2" style="margin-top:18px">
+      <div class="card">
+        <div class="k">1 · The week holds; the night bends</div>
+        <p>Six reviews in six weeks. Nightly reflections thinned to a quarter of days under load,
+        but on those same days the task list was still used.</p>
+        <div class="arrow"><b>→</b> A busy-day mode: one tap and one line, offered at the moment the list is ticked.</div>
+      </div>
+      <div class="card">
+        <div class="k">2 · The strongest patterns need no AI</div>
+        <p>One word was named as slipped in 6 of 6 reviews; one area stayed at zero for six weeks.
+        The plain counting mirror already showed both. Insight wasn't missing; a route from a
+        known gap to an action was.</p>
+        <div class="arrow"><b>→</b> The mismatch triage and experiments, not more observation.</div>
+      </div>
+      <div class="card">
+        <div class="k">3 · A button worded as a question gets answered</div>
+        <p>The AI button was labelled “Anything I missed?”. It was read as the bot asking, and
+        answered “no” in the chat five times, never tapped. The one AI read that was produced was good.</p>
+        <div class="arrow"><b>→</b> Renamed “Read my week with AI”. Buttons are verbs, never questions.</div>
+      </div>
+      <div class="card">
+        <div class="k">4 · Lists carry things for weeks</div>
+        <p>Some items rolled from list to list seven to ten times before being done, or never were.</p>
+        <div class="arrow"><b>→</b> Show carry-overs in the review (“on the list 7 times”). Pure counting.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="part">Part four · Under the hood</div>
+
+  <!-- ARCHITECTURE -->
+  <section id="build">
+    <div class="sec-head"><span class="eyebrow">Architecture</span><h2>One function, one table, a 15-minute tick</h2></div>
+    <p class="lede">Everything runs in the owner's AWS account and costs about nothing. Model calls
+    are slow and Telegram resends slow webhooks, so the webhook answers at once and hands AI
+    work to an asynchronous copy of itself, which edits a placeholder message when the answer is ready.</p>
+    <div class="fig wide">
+      <svg viewBox="0 0 760 360" role="img" aria-label="Architecture. Telegram webhook, an EventBridge tick every 15 minutes, and an import script all invoke one Lambda. The Lambda reads and writes DynamoDB and reads secrets from SSM. For AI work it invokes itself asynchronously; that job calls Claude on Amazon Bedrock and edits the waiting Telegram message.">
+        <defs>
+          <marker id="a-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+          <marker id="a-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahv"/></marker>
+        </defs>
+        <rect x="10" y="20" width="160" height="54" rx="8" class="bx"/>
+        <text x="90" y="43" text-anchor="middle">Telegram webhook</text>
+        <text x="90" y="61" text-anchor="middle" class="xs">secret header checked</text>
+        <rect x="10" y="94" width="160" height="54" rx="8" class="bx"/>
+        <text x="90" y="117" text-anchor="middle">EventBridge</text>
+        <text x="90" y="135" text-anchor="middle" class="xs">every 15 min: reminders</text>
+        <rect x="10" y="168" width="160" height="54" rx="8" class="bx"/>
+        <text x="90" y="191" text-anchor="middle">import_board.py</text>
+        <text x="90" y="209" text-anchor="middle" class="xs">direct invoke, IAM</text>
+        <line x1="170" y1="47"  x2="238" y2="80"  class="ar" marker-end="url(#a-a)"/>
+        <line x1="170" y1="121" x2="238" y2="121" class="ar" marker-end="url(#a-a)"/>
+        <line x1="170" y1="195" x2="238" y2="160" class="ar" marker-end="url(#a-a)"/>
+
+        <rect x="240" y="30" width="250" height="180" rx="10" class="core"/>
+        <text x="256" y="54" class="k">LAMBDA · OWNER'S CHAT ONLY</text>
+        <text x="256" y="82">Conversations: night, review</text>
+        <text x="256" y="106">Board validate + render (Pillow)</text>
+        <text x="256" y="130">Mirror: counting, no model</text>
+        <text x="256" y="154">Save, then answer Telegram at once</text>
+        <text x="256" y="186" class="xs">Python 3.13 · Function URL · 90 s · concurrency 3</text>
+
+        <rect x="574" y="20" width="176" height="62" rx="8" class="bx"/>
+        <text x="662" y="45" text-anchor="middle">DynamoDB</text>
+        <text x="662" y="63" text-anchor="middle" class="xs">board versions, days, reviews</text>
+        <rect x="574" y="100" width="176" height="46" rx="8" class="bx"/>
+        <text x="662" y="128" text-anchor="middle">SSM: token, secret</text>
+        <rect x="574" y="164" width="176" height="46" rx="8" class="bx"/>
+        <text x="662" y="192" text-anchor="middle">Telegram: send, pin</text>
+        <line x1="490" y1="60"  x2="572" y2="52"  class="ar" marker-start="url(#a-a)" marker-end="url(#a-a)"/>
+        <line x1="490" y1="122" x2="572" y2="122" class="ar" marker-end="url(#a-a)"/>
+        <line x1="490" y1="184" x2="572" y2="186" class="ar" marker-end="url(#a-a)"/>
+
+        <line x1="365" y1="210" x2="365" y2="262" class="arv" marker-end="url(#a-v)"/>
+        <text x="373" y="242" class="s" style="fill:var(--verd)">async invoke: a job</text>
+        <rect x="240" y="264" width="250" height="80" rx="10" class="built"/>
+        <text x="256" y="288" class="k">THE SAME LAMBDA, AS A JOB</text>
+        <text x="256" y="312">read of the week · /ask</text>
+        <text x="256" y="332" class="xs">no retries, so never two answers</text>
+        <rect x="574" y="264" width="176" height="54" rx="8" class="bx"/>
+        <text x="662" y="287" text-anchor="middle">Claude Sonnet 5.5</text>
+        <text x="662" y="305" text-anchor="middle" class="xs">Amazon Bedrock, Converse API</text>
+        <line x1="490" y1="291" x2="572" y2="291" class="arv" marker-start="url(#a-v)" marker-end="url(#a-v)"/>
+        <path d="M490 324 L540 324 L540 220 L572 196" class="arv" marker-end="url(#a-v)"/>
+        <text x="548" y="244" class="xs" style="fill:var(--verd)">edits the</text>
+        <text x="548" y="258" class="xs" style="fill:var(--verd)">placeholder</text>
+      </svg>
+    </div>
+
+    <div class="sec-head" style="margin-top:40px"><span class="eyebrow">Engineering decisions</span><h2>Why it's built this way</h2></div>
+    <div>
+      <div class="decision"><div class="d">A review covers “since the last review”</div>
+        <p>Not a calendar week. <strong>A review done late loses nothing and counts nothing twice</strong>, which matters most in exactly the weeks the practice thins out.</p></div>
+      <div class="decision"><div class="d">A day starts at 04:00</div>
+        <p>Late-night reflections count for the right day, and in the morning the bot asks whether you mean last night. Lists follow the clock date instead, so a list made after midnight is already tomorrow's.</p></div>
+      <div class="decision"><div class="d">Board versions are never edited</div>
+        <p>Every save is a new version. That is what lets a seasonal review show <strong>how the direction itself changed</strong>.</p></div>
+      <div class="decision"><div class="d">Send the whole journal, for now</div>
+        <p><span class="mono">/ask</span> sends every day rather than searching an index: simpler and more accurate while it fits (about five months). Retrieval comes when the journal outgrows it, not before.</p></div>
+      <div class="decision"><div class="d">Thinking stays on</div>
+        <p>With thinking off, tagging was faster but missed that an item named after a side project was work. The limits were raised instead, and an empty or cut-off answer is an error, never saved.</p></div>
+      <div class="decision"><div class="d">Switch off what doesn't earn its place</div>
+        <p>AI tagging of list items was built and <strong>switched off the same day</strong>: the list holds one-off blockers, not routines, so counting it by area said little. One parameter turns it back on.</p></div>
+    </div>
+  </section>
+
+  <!-- STATUS -->
+  <section id="status">
+    <div class="sec-head"><span class="eyebrow">Honest status</span><h2>Built, and the recalibrated roadmap</h2></div>
+    <div class="status">
+      <div class="done">
+        <h3>Built and in daily use</h3>
+        <div class="si"><span class="mk">✓</span><span><strong>Board</strong>: file upload or script, validated, versioned, rendered and pinned</span></div>
+        <div class="si"><span class="mk">✓</span><span><strong>Nightly reflection</strong>, notes, and lists sent each morning</span></div>
+        <div class="si"><span class="mk">✓</span><span><strong>Weekly review</strong> with the counting mirror and your own lines</span></div>
+        <div class="si"><span class="mk">✓</span><span>Reminders from the board's own settings; <span class="mono">/export</span> to Markdown</span></div>
+        <div class="si"><span class="mk">✓</span><span><strong>Read my week with AI</strong> and <span class="mono">/ask</span>, on Bedrock</span></div>
+        <div class="si"><span class="mk">✓</span><span>81 tests, every outside call faked</span></div>
+      </div>
+      <div class="todo">
+        <h3>Next, in this order</h3>
+        <div class="si"><span class="mk">1</span><span>Carry-over counts and a busy-day mode <em>(no AI)</em></span></div>
+        <div class="si"><span class="mk">2</span><span><strong>Monthly letter + patterns file</strong>: the memory everything after needs</span></div>
+        <div class="si"><span class="mk">3</span><span>The mismatch triage, in the letter and the review</span></div>
+        <div class="si"><span class="mk">4</span><span><span class="mono">/talk</span>, a thinking partner on those layers</span></div>
+        <div class="si"><span class="mk">5</span><span>Experiments, judged by the focus loop</span></div>
+        <div class="si"><span class="mk">6</span><span>Seasonal review with an AI-drafted board diff</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="eyebrow">Stack</span></div>
+    <div class="crew">
+      <span>Python 3.13</span><span>Telegram Bot API</span><span>AWS Lambda + Function URL</span>
+      <span>EventBridge</span><span>DynamoDB</span><span>SSM Parameter Store</span><span>AWS SAM</span>
+      <span>Claude Sonnet 5.5 · Amazon Bedrock</span><span>Pillow</span><span>pytest</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="final">
+      <p>Patina is private by design: one person, one bot, one AWS account, and no copy of the
+      journal anywhere else. The code isn't published; this page is the story of it.</p>
+      <p>Its siblings use AI further up the ladder: <a href="/projects/hakigains.html">hakigains</a>
+      recommends a training session each morning, and <a href="/projects/dharmeme.html">dharmeme</a>
+      writes memes with a ceiling on the bill. Patina deliberately starts lower, because the subject is you.</p>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <span>🪙 Patina · what time builds</span>
+  <span>A personal project. The board shown is the public sample, not the owner's.</span>
+</footer>
+</div>
+
+<div class="tip" id="tip" role="tooltip"></div>
+<script>
+(function(){
+  var data=[["27 Oct – 1 Nov",6,6],["2 – 8 Nov",7,7],["9 – 15 Nov",7,7],["16 – 22 Nov",4,7],["23 – 29 Nov",4,7],["30 Nov – 7 Dec",2,8]];
+  var g=document.getElementById('bars'), NS='http://www.w3.org/2000/svg', tip=document.getElementById('tip');
+  var x0=60, w=630, slot=w/data.length, bw=40, top=40, base=210, h=base-top;
+  function el(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e;}
+  data.forEach(function(d,i){
+    var share=d[1]/d[2], bh=Math.max(h*share,2), cx=x0+slot*i+slot/2, y=base-bh;
+    var r=4, x=cx-bw/2;
+    var p='M'+x+' '+base+' V'+(y+r)+' Q'+x+' '+y+' '+(x+r)+' '+y+' H'+(x+bw-r)+' Q'+(x+bw)+' '+y+' '+(x+bw)+' '+(y+r)+' V'+base+' Z';
+    var hit=el('rect',{x:cx-slot/2+4,y:top,width:slot-8,height:base-top,class:'hit'});
+    var bar=el('path',{d:p,class:'bar'});
+    var lab=el('text',{x:cx,y:base+18,'text-anchor':'middle',class:'xs'}); lab.textContent=d[0];
+    var t=d[0]+': '+d[1]+' of '+d[2]+' days reflected ('+Math.round(share*100)+'%)';
+    hit.setAttribute('aria-label',t);
+    function show(ev){bar.classList.add('on');tip.textContent=t;tip.style.opacity=1;tip.style.left=(ev.clientX+12)+'px';tip.style.top=(ev.clientY-36)+'px';}
+    function hide(){bar.classList.remove('on');tip.style.opacity=0;}
+    hit.addEventListener('mousemove',show);hit.addEventListener('mouseleave',hide);
+    hit.addEventListener('touchstart',function(e){show(e.touches[0]);},{passive:true});
+    g.appendChild(hit);g.appendChild(bar);g.appendChild(lab);
+  });
+  // the last value is the headline: label it directly
+  var last=data[data.length-1], lx=x0+slot*(data.length-1)+slot/2, ly=base-h*last[1]/last[2];
+  var v=el('text',{x:lx,y:ly-8,'text-anchor':'middle',class:'xs'}); v.textContent='2 of 8'; g.appendChild(v);
+  var f=el('text',{x:x0+slot/2,y:top-6,'text-anchor':'middle',class:'xs'}); f.textContent='6 of 6'; g.appendChild(f);
+})();
+</script>
+</body>
+</html>
