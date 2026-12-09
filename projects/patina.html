@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Patina — case study | Ng Guo Xiang</title>
-<meta name="description" content="Patina: a private Telegram journal for a reflection practice. The problem, the user, the loops, how the board and the AI are allowed to change things, what six weeks of use taught, and the architecture." />
+<meta name="description" content="Patina: a private Telegram journal for a reflection practice. The problem, the user, the loops, how the board and the AI are allowed to change things, and the architecture." />
 <meta property="og:title" content="Patina — case study" />
 <meta property="og:description" content="Reflection without memory doesn't compound. A private Telegram journal, told from the problem down to the Lambda." />
 <meta property="og:type" content="website" />
@@ -183,12 +183,6 @@
   .legend .ln{border:1.4px dashed var(--bronze)}
   .legend .ll{border:1.2px dashed var(--faint)}
   .figcap{font-size:12.5px;color:var(--muted);margin-top:10px}
-  .tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--ground);font-size:12.5px;
-    padding:7px 10px;border-radius:7px;opacity:0;transition:opacity .12s;z-index:10;max-width:240px;line-height:1.4}
-  details.tv{margin-top:10px;font-size:13px;color:var(--muted)}
-  details.tv summary{cursor:pointer;color:var(--verd)}
-  details.tv table{margin-top:8px;border-collapse:collapse}
-  details.tv td,details.tv th{padding:4px 12px 4px 0;text-align:left;font-weight:400}
 
   /* loops legend in text */
   .loopnote{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
@@ -274,7 +268,7 @@
   <div class="brand"><a href="https://guoxiangng.github.io/">← Ng Guo Xiang</a> &nbsp;·&nbsp; Patina case study</div>
   <div class="links">
     <a href="#problem">problem</a><a href="#loops">loops</a><a href="#board">board</a><a href="#ai">AI</a>
-    <a href="#learned">learned</a><a href="#build">build</a><a href="#status">status</a>
+    <a href="#build">build</a><a href="#status">status</a>
   </div>
 </div>
 
@@ -286,7 +280,7 @@
     <div>
       <div class="wordmark">Patina</div>
       <p class="strap">What time builds.</p>
-      <h1>A private Telegram journal for a reflection practice: a board read each morning, a few lines most nights, and a review each week.</h1>
+      <h1>A private Telegram journal for a reflection practice: a board pinned in the chat, a few lines most nights, and a review each week.</h1>
       <p class="intro">Bronze turns green slowly, and only if it is left out in the weather. Patina is
       built on the same idea: small, repeated contact, and a record that shows you what the weeks
       added up to. One person, one bot, one AWS account. This page tells it top down, from the
@@ -298,7 +292,7 @@
     </div>
     <div>
       <div class="plate" role="img" aria-label="A sample board drawn as a bronze plate: a line, five words and six areas">
-        <div class="pe">Read each morning</div>
+        <div class="pe">Pinned in the chat</div>
         <div class="pl">I am becoming someone who is calm under pressure, honest with myself, <em>kind to the people around me, and careful with my time.</em></div>
         <div class="pt">The five words</div>
         <div class="pw"><span>Calm</span><span>Honest</span><span>Kind</span><span>Curious</span><span>Disciplined</span></div>
@@ -311,7 +305,7 @@
   </div>
 
   <div class="numbers">
-    <div class="num"><b>6 / 6</b><span>weekly reviews done, in the first six weeks of use</span></div>
+    <div class="num"><b>1</b><span>person per deployment, in their own AWS account</span></div>
     <div class="num"><b>2 min</b><span>a night, mostly taps; every step can be skipped</span></div>
     <div class="num"><b>0</b><span>streaks, scores or goals. Missing a day is a gap, not a failure</span></div>
     <div class="num"><b>90</b><span>automated tests, with every outside call faked</span></div>
@@ -337,7 +331,7 @@
         <tr><td>A journal app</td><td>A blank page</td><td>Never reads anything back. The blank page is the friction</td></tr>
         <tr><td>A habit tracker</td><td>Counting</td><td>Streaks and scores: the opposite of a gentle practice, and nothing about meaning</td></tr>
         <tr><td>Therapy or coaching</td><td>Someone who remembers and asks well</td><td>Weekly at best, costly, and not there at 10 pm on a Tuesday</td></tr>
-        <tr><td>A general AI chat</td><td>Good questions</td><td>Starts from zero every time; knows nothing of your values or your last six weeks</td></tr>
+        <tr><td>A general AI chat</td><td>Good questions</td><td>Starts from zero every time; knows nothing of your values or your last few weeks</td></tr>
       </table>
     </div>
   </section>
@@ -412,9 +406,10 @@
         <!-- stations -->
         <rect x="10" y="40" width="128" height="112" rx="12" class="built"/>
         <text x="74" y="66" text-anchor="middle" class="k">MORNING</text>
-        <text x="74" y="92" text-anchor="middle" class="hd">Read</text>
-        <text x="74" y="114" text-anchor="middle" class="s">the pinned board</text>
-        <text x="74" y="134" text-anchor="middle" class="xs">seconds</text>
+        <text x="74" y="92" text-anchor="middle" class="hd">Start</text>
+        <text x="74" y="114" text-anchor="middle" class="s">the pinned board;</text>
+        <text x="74" y="130" text-anchor="middle" class="s">today's list sent</text>
+        <text x="74" y="146" text-anchor="middle" class="xs">optional, at 08:00</text>
 
         <rect x="164" y="40" width="128" height="112" rx="12" class="built"/>
         <text x="228" y="66" text-anchor="middle" class="k">NIGHT</text>
@@ -532,7 +527,13 @@
         an optional layer on top</strong>, and switching it off loses nothing.</p></div>
       <div class="decision"><div class="d">Telegram, not an app</div>
         <p>The habit has to live where the owner already is. The board is pinned at the top of the
-        chat, one swipe away each morning.</p></div>
+        chat, one swipe away, and the day's list can arrive each morning with tick buttons.</p></div>
+      <div class="decision"><div class="d">Bend, don't break</div>
+        <p>Busy weeks are when a practice lapses. A <strong>quick version</strong> of the nightly
+        reflection (one line and a tap of the words) keeps the thread on the nights the full one won't happen.</p></div>
+      <div class="decision"><div class="d">Buttons are verbs, never questions</div>
+        <p>A button worded as a question reads as the bot asking, and gets a typed reply instead of
+        a tap. The AI button was first “Anything I missed?”; it is now <strong>“Read my week with AI”</strong>.</p></div>
       <div class="decision"><div class="d">Your data stays yours</div>
         <p>One deployment serves one person, in their own AWS account. <strong>No shared service
         and no central copy</strong> of anyone's journal; the model runs on Bedrock in the same account.</p></div>
@@ -559,7 +560,7 @@
         <tr><td>Edit any time</td><td>You</td><td>Send a new board file (later: a short chat to change one part)</td></tr>
         <tr><td>Seasonal revisit</td><td>Patina, on a schedule</td><td>About every 13 weeks: “Is the line still true?”</td></tr>
         <tr><td>Flagged revisit</td><td>The AI, on evidence</td><td>Never mid-week: it goes on the next season's agenda and is mentioned in the monthly letter</td></tr>
-        <tr><td>Life event</td><td>You</td><td>“I changed jobs” → the revisit is offered early</td></tr>
+        <tr><td>Life event</td><td>You</td><td>“Something big changed” → the revisit is offered early</td></tr>
       </table>
     </div>
 
@@ -680,66 +681,6 @@
     <p class="figcap">The stable layers (board, letters, patterns) are cached between calls, which keeps a long conversation cheap.</p>
   </section>
 
-  <!-- LEARNED -->
-  <section id="learned">
-    <div class="sec-head"><span class="eyebrow">Six weeks of real use</span><h2>What the data said, and what changed</h2></div>
-    <p class="lede">From 27 October to 7 December, in aggregate. The entries themselves stay private.</p>
-
-    <div class="fig" id="rhythm">
-      <div style="font-size:14px;font-weight:600;margin-bottom:2px">Share of days with a nightly reflection, per review period</div>
-      <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">The weekly review happened every time; the nightly reflection thinned through a busy stretch.</div>
-      <svg viewBox="0 0 700 262" role="img" aria-label="Bar chart. Share of days reflected per review period: 100, 100, 100, 57, 57 and 25 percent.">
-        <line x1="60" y1="40"  x2="690" y2="40"  class="grid"/>
-        <line x1="60" y1="125" x2="690" y2="125" class="grid"/>
-        <line x1="60" y1="210" x2="690" y2="210" class="grid" style="stroke:var(--line)"/>
-        <text x="50" y="44"  text-anchor="end" class="xs">100%</text>
-        <text x="50" y="129" text-anchor="end" class="xs">50%</text>
-        <text x="50" y="214" text-anchor="end" class="xs">0%</text>
-        <g id="bars"></g>
-        <path d="M390 74 V66 H690 V74" class="ar"/>
-        <text x="540" y="58" text-anchor="middle" class="xs">a busy stretch: a job change</text>
-      </svg>
-      <details class="tv"><summary>Show as a table</summary>
-        <table><tr><th>Period</th><th>Days reflected</th><th>Share</th></tr>
-          <tr><td>27 Oct – 1 Nov</td><td>6 of 6</td><td>100%</td></tr>
-          <tr><td>2 – 8 Nov</td><td>7 of 7</td><td>100%</td></tr>
-          <tr><td>9 – 15 Nov</td><td>7 of 7</td><td>100%</td></tr>
-          <tr><td>16 – 22 Nov</td><td>4 of 7</td><td>57%</td></tr>
-          <tr><td>23 – 29 Nov</td><td>4 of 7</td><td>57%</td></tr>
-          <tr><td>30 Nov – 7 Dec</td><td>2 of 8</td><td>25%</td></tr>
-        </table>
-      </details>
-    </div>
-
-    <div class="grid2" style="margin-top:18px">
-      <div class="card">
-        <div class="k">1 · The week holds; the night bends</div>
-        <p>Six reviews in six weeks. Nightly reflections thinned to a quarter of days under load,
-        but on those same days the task list was still used.</p>
-        <div class="arrow"><b>→</b> Built: a quick version, one line and a tap of the words, offered on the nightly reminder.</div>
-      </div>
-      <div class="card">
-        <div class="k">2 · The strongest patterns need no AI</div>
-        <p>One word was named as slipped in 6 of 6 reviews; one area stayed at zero for six weeks.
-        The plain counting mirror already showed both. Insight wasn't missing; a route from a
-        known gap to an action was.</p>
-        <div class="arrow"><b>→</b> The mismatch triage and experiments, not more observation.</div>
-      </div>
-      <div class="card">
-        <div class="k">3 · A button worded as a question gets answered</div>
-        <p>The AI button was labelled “Anything I missed?”. It was read as the bot asking, and
-        answered “no” in the chat five times, never tapped. The one AI read that was produced was good.</p>
-        <div class="arrow"><b>→</b> Renamed “Read my week with AI”. Buttons are verbs, never questions.</div>
-      </div>
-      <div class="card">
-        <div class="k">4 · Count before building</div>
-        <p>A rough first read said list items rolled over seven to ten times. Counted properly, the
-        most any unfinished item was carried was four lists; most repeats were routines, ticked every time.</p>
-        <div class="arrow"><b>→</b> Built smaller: the review names the rare real carry-over, matching reworded items.</div>
-      </div>
-    </div>
-  </section>
-
   <div class="part">Part four · Under the hood</div>
 
   <!-- ARCHITECTURE -->
@@ -821,12 +762,12 @@
 
   <!-- STATUS -->
   <section id="status">
-    <div class="sec-head"><span class="eyebrow">Honest status</span><h2>Built, and the recalibrated roadmap</h2></div>
+    <div class="sec-head"><span class="eyebrow">Honest status</span><h2>Built, and what comes next</h2></div>
     <div class="status">
       <div class="done">
         <h3>Built and in daily use</h3>
         <div class="si"><span class="mk">✓</span><span><strong>Board</strong>: file upload or script, validated, versioned, rendered and pinned</span></div>
-        <div class="si"><span class="mk">✓</span><span><strong>Nightly reflection</strong>, notes, and lists sent each morning</span></div>
+        <div class="si"><span class="mk">✓</span><span><strong>Nightly reflection</strong>, notes, and day lists with tick buttons (optionally sent each morning)</span></div>
         <div class="si"><span class="mk">✓</span><span><strong>Weekly review</strong> with the counting mirror and your own lines</span></div>
         <div class="si"><span class="mk">✓</span><span>Reminders from the board's own settings; <span class="mono">/export</span> to Markdown</span></div>
         <div class="si"><span class="mk">✓</span><span><strong>Read my week with AI</strong> and <span class="mono">/ask</span>, on Bedrock</span></div>
@@ -871,33 +812,5 @@
 </footer>
 </div>
 
-<div class="tip" id="tip" role="tooltip"></div>
-<script>
-(function(){
-  var data=[["27 Oct – 1 Nov",6,6],["2 – 8 Nov",7,7],["9 – 15 Nov",7,7],["16 – 22 Nov",4,7],["23 – 29 Nov",4,7],["30 Nov – 7 Dec",2,8]];
-  var g=document.getElementById('bars'), NS='http://www.w3.org/2000/svg', tip=document.getElementById('tip');
-  var x0=60, w=630, slot=w/data.length, bw=40, top=40, base=210, h=base-top;
-  function el(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e;}
-  data.forEach(function(d,i){
-    var share=d[1]/d[2], bh=Math.max(h*share,2), cx=x0+slot*i+slot/2, y=base-bh;
-    var r=4, x=cx-bw/2;
-    var p='M'+x+' '+base+' V'+(y+r)+' Q'+x+' '+y+' '+(x+r)+' '+y+' H'+(x+bw-r)+' Q'+(x+bw)+' '+y+' '+(x+bw)+' '+(y+r)+' V'+base+' Z';
-    var hit=el('rect',{x:cx-slot/2+4,y:top,width:slot-8,height:base-top,class:'hit'});
-    var bar=el('path',{d:p,class:'bar'});
-    var lab=el('text',{x:cx,y:base+18,'text-anchor':'middle',class:'xs'}); lab.textContent=d[0];
-    var t=d[0]+': '+d[1]+' of '+d[2]+' days reflected ('+Math.round(share*100)+'%)';
-    hit.setAttribute('aria-label',t);
-    function show(ev){bar.classList.add('on');tip.textContent=t;tip.style.opacity=1;tip.style.left=(ev.clientX+12)+'px';tip.style.top=(ev.clientY-36)+'px';}
-    function hide(){bar.classList.remove('on');tip.style.opacity=0;}
-    hit.addEventListener('mousemove',show);hit.addEventListener('mouseleave',hide);
-    hit.addEventListener('touchstart',function(e){show(e.touches[0]);},{passive:true});
-    g.appendChild(hit);g.appendChild(bar);g.appendChild(lab);
-  });
-  // the last value is the headline: label it directly
-  var last=data[data.length-1], lx=x0+slot*(data.length-1)+slot/2, ly=base-h*last[1]/last[2];
-  var v=el('text',{x:lx,y:ly-8,'text-anchor':'middle',class:'xs'}); v.textContent='2 of 8'; g.appendChild(v);
-  var f=el('text',{x:x0+slot/2,y:top-6,'text-anchor':'middle',class:'xs'}); f.textContent='6 of 6'; g.appendChild(f);
-})();
-</script>
 </body>
 </html>
